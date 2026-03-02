@@ -1,0 +1,11 @@
+[project]
+name = "se75"
+version = "0.1.0"
+description = "Calculating the half-life 75Se from raw counts data"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "matplotlib>=3.10.8",
+    "numpy>=2.4.2",
+    "pandas>=3.0.1",
+]
