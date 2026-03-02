@@ -80,22 +80,6 @@ def load_data():
     df[COL_TIME_SINCE_AS_HOURS] = df[COL_TIME_SINCE].dt.total_seconds() / 60 / 60
     return df
 
-def estimate_half_life(df):
-    """
-    Estimate the radioactive half-life from the exponential fit.
-    Returns half-life in days.
-    """
-    # Fit log(count) = a * t + b  (t in hours)
-    slope, _ = np.polyfit(
-        df[COL_TIME_SINCE_AS_HOURS],
-        np.log(df[COL_COUNTS_15M]),
-        1,
-    )
-    # decay constant λ = -slope (per hour)
-    decay_constant_per_hour = -slope
-    half_life_hours = np.log(2) / decay_constant_per_hour
-    return half_life_hours / 24  # convert to days
-
 def main():
     """Program startpoint"""
 
@@ -140,7 +124,26 @@ def main():
     plt.savefig(linear_path)
 
     # Produce logarithmic graph.
-    plt.yscale("log")
+    log_background = np.log(background_mean_cpm * 15)
+    plt.figure(figsize=(10, 6))
+    plt.scatter(
+        df[COL_TIME_SINCE_AS_HOURS],
+        np.log(df[COL_COUNTS_15M]),
+        color="blue",
+        label="log(Counts/15m)"
+    )
+    plt.axhline(
+        y=log_background,
+        color="red",
+        linestyle="--",
+        label="log(Background counts/15m)"
+    )
+    plt.xlim(left=0)
+    plt.title("Radioactivity since 75Se dosage")
+    plt.xlabel("Time since dosage (hours)")
+    plt.ylabel("log(Counts/15m)")
+    plt.legend()
+    plt.grid()
 
     # Calculate linear regression on log graph
     slope, intercept = np.polyfit(df[COL_TIME_SINCE_AS_HOURS], np.log(df[COL_COUNTS_15M]), 1)
@@ -149,8 +152,10 @@ def main():
     plt.savefig(log_path)
 
     # Calculate half life estimate
-    half_life_days = estimate_half_life(df)
-    print(f"Estimated t½: {half_life_days:.2f} days")
+    log_half = np.log(0.5)
+    half_life_hours = log_half / slope
+    half_life_days = half_life_hours / 24
+    print(f"Estimated t½: {half_life_days:.2f} days ({half_life_hours:.2f} hours)")
 
 if __name__ == "__main__":
     main()
